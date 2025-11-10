@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Reencuentro bajo la lluvia — Hipertexto jugable</title>
+  <meta name="description" content="Un hipertexto jugable: un único final por tres caminos." />
+  <style>
+    :root{
+      --bg:#0c0c0f;
+      --fg:#e9e9ee;
+      --muted:#b7b7c2;
+      --accent:#ffffff;
+      --card:#141418;
+      --btn:#000000;
+      --btnHover:#1a1a1a;
+      --link:#9ad1ff;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+      background: radial-gradient(1200px 700px at 70% -10%, #1b1b23 0%, #0c0c0f 60%) no-repeat, var(--bg);
+      color:var(--fg);
+      line-height:1.6;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:24px;
+    }
+    .app{
+      width:min(900px, 100%);
+      background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0));
+      border:1px solid rgba(255,255,255,0.08);
+      border-radius:20px;
+      box-shadow: 0 15px 50px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,0.04);
+      overflow:hidden;
+    }
+    header{
+      padding:20px 22px;
+      display:flex;
+      align-items:center;
+      gap:14px;
+      background:rgba(255,255,255,0.03);
+      border-bottom:1px solid rgba(255,255,255,0.08);
+      backdrop-filter: blur(6px);
+    }
+    .dot{
+      width:10px;height:10px;border-radius:999px;background:#6ee7ff;box-shadow:0 0 10px #6ee7ffaa;
+      flex-shrink:0;
+    }
+    h1{
+      font-size:18px;
+      margin:0;
+      letter-spacing:.4px;
+      color:#f5f5fb;
+    }
+    main{
+      padding:26px;
+      display:grid;
+      grid-template-columns: 1fr;
+      gap:18px;
+      background:linear-gradient(0deg, rgba(255,255,255,0.02), transparent 60%);
+    }
+    .scene{
+      background:var(--card);
+      border:1px solid rgba(255,255,255,0.08);
+      border-radius:16px;
+      padding:22px;
+      box-shadow: 0 12px 28px rgba(0,0,0,.22);
+    }
+    .scene p{
+      margin:0 0 10px 0;
+      color:var(--fg);
+    }
+    .scene p.meta{ color: var(--muted); font-size: 14px; margin-top: 4px;}
+    .choices{
+      display:flex;
+      flex-wrap:wrap;
+      gap:12px;
+      margin-top:10px;
+    }
+    .choice{
+      appearance:none;
+      background:var(--btn);
+      color:#fff;
+      border:1px solid #000;
+      padding:12px 14px;
+      border-radius:12px;
+      cursor:pointer;
+      transition: transform .06s ease, background .15s ease, box-shadow .15s ease;
+      font-weight:600;
+      letter-spacing:.2px;
+      box-shadow: 0 6px 16px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,0.06);
+    }
+    .choice:hover{ background:var(--btnHover); transform: translateY(-1px); }
+    .choice:active{ transform: translateY(0px) scale(.99); }
+    .toolbar{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      padding: 0 22px 22px 22px;
+    }
+    .pill{
+      font-size:12px;
+      color:var(--muted);
+      background:rgba(255,255,255,0.04);
+      border:1px solid rgba(255,255,255,0.08);
+      padding:8px 12px;
+      border-radius:999px;
+    }
+    .btn-outline{
+      background:transparent;
+      color:var(--fg);
+      border:1px solid rgba(255,255,255,0.18);
+      padding:10px 14px;
+      border-radius:12px;
+      cursor:pointer;
+    }
+    .footer{
+      padding: 10px 22px 20px 22px;
+      color:var(--muted);
+      font-size:12px;
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:8px;
+      border-top:1px solid rgba(255,255,255,0.06);
+      background: rgba(255,255,255,0.02);
+    }
+    .link{ color: var(--link); text-decoration: none; }
+    .hidden{ display:none !important; }
+    .hr{ height:1px; background: rgba(255,255,255,0.08); margin: 4px 0 12px 0;}
+    @media (max-width:580px){
+      body{padding:16px}
+      header{padding:14px 16px}
+      main{padding:16px}
+      .toolbar{padding:0 16px 16px 16px}
+      .footer{padding:8px 16px 14px 16px}
+    }
+  </style>
+</head>
+<body>
+  <div class="app" role="application" aria-live="polite">
+    <header>
+      <div class="dot" aria-hidden="true"></div>
+      <h1>Reencuentro bajo la lluvia — Juga el hipertexto</h1>
+    </header>
+    <main>
+      <section class="scene" id="text"></section>
+      <section class="scene">
+        <div class="hr"></div>
+        <div class="choices" id="choices"></div>
+      </section>
+    </main>
+    <div class="toolbar">
+      <span class="pill" id="breadcrumbs">Camino: —</span>
+      <div style="display:flex; gap:8px;">
+        <button class="btn-outline" id="restart">Reiniciar</button>
+        <button class="btn-outline" id="share">Copiar enlace del camino</button>
+      </div>
+    </div>
+    <div class="footer">
+      <div>Texto base del hipertexto proviene del documento del usuario. Interfaz realizada para jugarlo online.</div>
+      <a class="link" href="#" id="how">¿Cómo publicar en GitHub Pages?</a>
+    </div>
+  </div>
+
+<script>
+/* --- DATA -------------------------------------------------------------- */
+
+// Cada nodo contiene: id, texto (HTML), opciones []
+const STORY = {
+  start: {
+    id: "start",
+    text: `
+    <p><strong>Inicio.</strong> Lucía debe volver a casa pero la lluvia la obliga a buscar refugio. Entra a un bar y ve a Julián.</p>
+    <p><em>JULIÁN:</em> “Lucía.” &nbsp; <em>LUCÍA:</em> “Hola.”</p>
+    <p>Se ponen al día con el presente, pero el pasado aparece igual.</p>
+    <p>— “No me gustó cómo terminamos”, dice él. — “A mí tampoco”, responde Lucía. Ríen de manera incómoda.</p>
+    <p>— “¿Seguís tocando?”, pregunta ella. — “Sí, cada tanto. Solo para mí.”</p>
+    <p>Lucía guarda silencio. Él se sienta frente a ella sin pedir permiso.</p>
+    `,
+    options: [
+      {label:"Finge calma y frialdad", to:"frio"},
+      {label:"Espera a que hable", to:"espera"},
+      {label:"Saluda con ternura", to:"ternura"}
+    ]
+  },
+
+  frio: {
+    id:"frio",
+    text:`
+      <p>Finge calma y frialdad. Julián duda, humedece los labios y baja la voz.</p>
+      <p>“Hay algo que debo decirte... sobre Sofía, tu hermana”.</p>
+    `,
+    options:[
+      {label:"Lo interrumpe", to:"interrumpe"},
+      {label:"Lo deja hablar", to:"dejaHablar"}
+    ]
+  },
+
+  espera:{
+    id:"espera",
+    text:`
+      <p>Espera a que hable. El silencio se alarga con el golpeteo de la lluvia en el vidrio.</p>
+      <p>“Hay algo que debo decirte... sobre Sofía, tu hermana”.</p>
+    `,
+    options:[
+      {label:"Lo escucha", to:"dejaHablar"},
+      {label:"Bromea para disimular la emoción", to:"bromea"}
+    ]
+  },
+
+  ternura:{
+    id:"ternura",
+    text:`
+      <p>Saluda con ternura. Julián toma coraje.</p>
+      <p>“Hay algo que debo decirte... sobre Sofía, tu hermana”.</p>
+    `,
+    options:[
+      {label:"Le pregunta si está con alguien", to:"celos"},
+      {label:"Le indica que no está lista", to:"noLista"}
+    ]
+  },
+
+  interrumpe:{
+    id:"interrumpe",
+    text:`
+      <p>Lo interrumpe. “No vuelvas al pasado”.</p>
+      <p>Él traga saliva.</p>
+      <p>“A veces... cuando llovía. Cuando escuchaba tu risa en otra persona”.</p>
+    `,
+    options:[
+      {label:"Cambia el tema", to:"cambiaTema"},
+      {label:"Le pregunta si alguna vez la extrañó", to:"extraño"}
+    ]
+  },
+
+  dejaHablar:{
+    id:"dejaHablar",
+    text:`
+      <p>Lo deja hablar. Julián respira hondo.</p>
+      <p>“A veces... cuando llovía. Cuando escuchaba tu risa en otra persona”.</p>
+    `,
+    options:[
+      {label:"Le cuenta que nunca dejó de pensar en él", to:"confesion"},
+      {label:"Le pide que la acompañe", to:"acompanar"}
+    ]
+  },
+
+  bromea:{
+    id:"bromea",
+    text:`
+      <p>Bromea para disimular la emoción. Él no sonríe.</p>
+      <p>“A veces... cuando llovía. Cuando escuchaba tu risa en otra persona”.</p>
+    `,
+    options:[
+      {label:"Le pregunta si está con alguien", to:"celos"},
+      {label:"Se va antes que el silencio se vuelva incómodo", to:"huida"}
+    ]
+  },
+
+  celos:{
+    id:"celos",
+    text:`
+      <p>Le pregunta si está con alguien.</p>
+      <p>“Sofía tuvo un accidente hace dos meses. Venía de ver uno de mis shows. El auto... no frenó”.</p>
+    `,
+    options:[
+      {label:"Lo escucha", to:"dolor"},
+      {label:"Le grita y lo culpa", to:"culpa"}
+    ]
+  },
+
+  noLista:{
+    id:"noLista",
+    text:`
+      <p>Le indica que no está lista.</p>
+      <p>Julián asiente. “Sofía tuvo un accidente hace dos meses... Venía de verme tocar”.</p>
+    `,
+    options:[
+      {label:"Lo escucha", to:"dolor"},
+      {label:"Se levanta y se despide", to:"huida"}
+    ]
+  },
+
+  cambiaTema:{
+    id:"cambiaTema",
+    text:`
+      <p>Cambia el tema y pide otra copa. Él insiste.</p>
+      <p>“Sofía tuvo un accidente hace dos meses. Venía de ver uno de mis shows. El auto... no frenó”.</p>
+    `,
+    options:[
+      {label:"Lo escucha", to:"dolor"},
+      {label:"Le grita y lo culpa", to:"culpa"}
+    ]
+  },
+
+  extraño:{
+    id:"extraño",
+    text:`
+      <p>“¿Alguna vez me extrañaste?”, pregunta Lucía.</p>
+      <p>Él sostiene la mirada: “Siempre”. Hace una pausa.</p>
+      <p>“Sofía tuvo un accidente hace dos meses...”</p>
+    `,
+    options:[
+      {label:"Lo escucha", to:"dolor"},
+      {label:"Se va antes que el silencio se vuelva incómodo", to:"huida"}
+    ]
+  },
+
+  huida:{
+    id:"huida",
+    text:`
+      <p>Lucía sale corriendo del café, abajo de la lluvia. El frío le pincha los dedos.</p>
+      <p>Se detiene. Regresa empapada.</p>
+    `,
+    options:[
+      {label:"Lo escucha", to:"dolor"}
+    ]
+  },
+
+  culpa:{
+    id:"culpa",
+    text:`
+      <p>Le grita y lo culpa. Las miradas del bar los atraviesan.</p>
+      <p>Julián baja la voz: “No vine a defenderme. Vine a decir la verdad”.</p>
+    `,
+    options:[
+      {label:"Lo escucha", to:"dolor"},
+      {label:"Cambia el tema", to:"cambiaTema"}
+    ]
+  },
+
+  acompanar:{
+    id:"acompanar",
+    text:`
+      <p>“Acompañame en esto”, dice Lucía, sin saber si habla del presente o del pasado.</p>
+    `,
+    options:[
+      {label:"Lo escucha", to:"dolor"}
+    ]
+  },
+
+  confesion:{
+    id:"confesion",
+    text:`
+      <p>Le cuenta que nunca dejó de pensar en él.</p>
+      <p>Él desvía la mirada, sostiene el vaso.</p>
+    `,
+    options:[
+      {label:"Lo escucha", to:"dolor"}
+    ]
+  },
+
+  dolor:{
+    id:"dolor",
+    text:`
+      <p>Lucía lo escucha, llorando. Él susurra: “No fue tu culpa”.</p>
+      <p>“No te olvidé, Julián. Ni un solo día”.</p>
+      <p>Él responde: “Entonces no soy el único boludo”.</p>
+      <p>Ambos ríen y se quedan callados cuando el mozo trae otra copa.</p>
+      <p>Julián toma su mano: “¿Y si no lo arruinamos esta vez?”</p>
+      <p>Afuera, el colectivo pasa levantando agua.</p>
+      <p>“No sé a dónde va esto”, dice él, “pero esta vez no me bajo antes de la parada”.</p>
+      <p>Lucía deja el dinero sobre la mesa. “Cuidate, Julián”. — “Vos también”.</p>
+    `,
+    options:[
+      {label:"(Continuar)", to:"final"}
+    ]
+  },
+
+  final:{
+    id:"final",
+    text:`
+      <p><strong>Final único.</strong> Lucía despierta en un cuarto blanco que te ciega. Su movilidad limitada por ese incómodo chaleco de fuerza.</p>
+      <p>La voz que pronunciaba su nombre remata: “Dale, tomá tus pastillas”.</p>
+      <p>Cuando se compone, ve a Julián mirándola fijamente y repitiendo su nombre una y otra vez.</p>
+      <p style="opacity:.85">Fin.</p>
+      <p class="meta">Llegaste a este final por uno de los tres caminos. Probá distintos recorridos con el botón “Reiniciar”.</p>
+    `,
+    options: [
+      {label:"Reiniciar", to:"start"}
+    ]
+  }
+};
+
+// Define tres rutas “oficiales” para compartir como hash compactos (no obligatorio)
+const CANONICAL_PATHS = [
+  ["start","frio","interrumpe","extraño","dolor","final"],
+  ["start","espera","bromea","celos","dolor","final"],
+  ["start","ternura","noLista","dolor","final"]
+];
+
+/* --- ENGINE ------------------------------------------------------------ */
+
+const textEl = document.getElementById('text');
+const choicesEl = document.getElementById('choices');
+const crumbsEl = document.getElementById('breadcrumbs');
+const restartBtn = document.getElementById('restart');
+const shareBtn = document.getElementById('share');
+const howLink = document.getElementById('how');
+
+let path = []; // array de ids
+
+function render(nodeId){
+  const node = STORY[nodeId];
+  if(!node){ return; }
+  path.push(nodeId);
+  // render text
+  textEl.innerHTML = node.text;
+  // render choices
+  choicesEl.innerHTML = "";
+  node.options.forEach(opt => {
+    const btn = document.createElement('button');
+    btn.className = 'choice';
+    btn.textContent = opt.label;
+    btn.addEventListener('click', () => go(opt.to));
+    choicesEl.appendChild(btn);
+  });
+  // breadcrumbs
+  crumbsEl.textContent = "Camino: " + path.join(" → ");
+  // update hash share (compact)
+  updateHash();
+  // focus first choice for accesibilidad
+  setTimeout(()=>{
+    const first = choicesEl.querySelector('.choice');
+    first && first.focus();
+  }, 0);
+}
+
+function go(id){
+  render(id);
+}
+
+function restart(){
+  path = [];
+  render("start");
+}
+
+function updateHash(){
+  // compactar ids como hash tipo #p=start>frio>dolor>final
+  const h = "#p=" + encodeURIComponent(path.join(">"));
+  history.replaceState(null, "", h);
+}
+
+function loadFromHash(){
+  const h = location.hash;
+  if(!h.startsWith("#p=")){ return false; }
+  const seq = decodeURIComponent(h.slice(3)).split(">").filter(Boolean);
+  // validar
+  let ok = true;
+  for(let i=0;i<seq.length;i++){
+    if(!STORY[seq[i]]){ ok = false; break; }
+    if(i>0){
+      const prev = STORY[seq[i-1]];
+      if(!prev.options.some(o => o.to === seq[i])){ ok = false; break; }
+    }
+  }
+  if(!ok || seq.length===0){ return false; }
+  path = [];
+  render(seq[0]);
+  // continuar automáticamente por la secuencia
+  for(let i=1;i<seq.length;i++){
+    render(seq[i]);
+  }
+  return true;
+}
+
+restartBtn.addEventListener('click', restart);
+
+shareBtn.addEventListener('click', async () => {
+  const url = location.href;
+  try{
+    await navigator.clipboard.writeText(url);
+    shareBtn.textContent = "Enlace copiado ✅";
+    setTimeout(()=> shareBtn.textContent = "Copiar enlace del camino", 1400);
+  }catch(e){
+    prompt("Copiá este enlace:", url);
+  }
+});
+
+howLink.addEventListener('click', (e)=>{
+  e.preventDefault();
+  alert(`Publicalo así (GitHub Pages):
+1) Creá un repo nuevo llamado "hipertexto-lucia" (o el nombre que quieras).
+2) Subí este index.html a la raíz del repo.
+3) En Settings → Pages: "Build and deployment" → Source: "Deploy from a branch".
+4) Elegí branch "main" y carpeta "/ (root)". Guardá.
+5) En unos minutos se publica en: https://TU-USUARIO.github.io/NOMBRE-DEL-REPO`);
+});
+
+// inicio
+if(!loadFromHash()){
+  restart();
+}
+
+</script>
+</body>
+</html>
